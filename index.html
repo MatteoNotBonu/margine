@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="description" content="Annotatore PDF per iPad e Apple Pencil">
 <link rel="manifest" href="manifest.webmanifest">
-<script>window.MARGINE_VER='fbb250f';</script>
+<script>window.MARGINE_VER='b5b66bb';</script>
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,"Helvetica Neue",Helvetica,Arial,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -224,8 +224,12 @@ svg{display:block}
 .round:disabled{opacity:.35}
 .tools{display:flex;align-items:flex-end;align-self:stretch;gap:2px;margin:0 6px}
 .tool{position:relative;width:40px;height:74px;overflow:hidden;flex:none}
-.tool svg{position:absolute;left:0;top:18px;width:40px;height:90px;transition:top .18s ease}
-.tool.on svg{top:3px}
+.tool svg{position:absolute;left:0;top:23px;width:40px;height:90px;transition:top .18s ease}
+.tool.on svg{top:12px}
+/* spessore attuale in mm sopra penne, pennarelli, evidenziatore e matita */
+.tool .tw{position:absolute;left:-3px;right:-3px;top:3px;z-index:1;font-size:9.5px;line-height:11px;font-weight:600;letter-spacing:-.2px;color:var(--dock-fg);opacity:.62;text-align:center;white-space:nowrap;pointer-events:none;font-variant-numeric:tabular-nums}
+.tool .tw small{font-size:7.5px;font-weight:500;margin-left:1px}
+.tool.on .tw{opacity:1}
 .vsep{flex:none;width:1px;height:44px;background:var(--dock-2);margin:0 4px}
 .sw{display:grid;grid-template-columns:repeat(3,26px);gap:6px 8px;flex:none;margin-left:4px}
 .dot{width:26px;height:26px;border-radius:50%;background:var(--c);position:relative}
@@ -804,12 +808,16 @@ function instr(t,c){c=c||'#fff';const body=(x,w,y=30)=>`<rect x="${x}" y="${y}" 
   case'text':return`<svg viewBox="0 0 40 90">${body(11,18,18)}<path d="M14 38.5 20 22 26 38.5M16.3 32.6h7.4" fill="none" stroke="${c==='#1c1c1e'?'#fff':c}" stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round"/></svg>`;}
   return'';}
 function renderDock(){
-  el.tools.innerHTML=ORDER.map((t,k)=>`<button class="tool${(t==='line'?RU.on:t===S.tool)?' on':''}" style="--i:${k}" data-t="${t}" aria-label="${TOOLS[t].name}" title="${TOOLS[t].name}">${instr(t,(S.cfg[t]||{}).color)}</button>`).join('');
+  el.tools.innerHTML=ORDER.map((t,k)=>`<button class="tool${(t==='line'?RU.on:t===S.tool)?' on':''}" style="--i:${k}" data-t="${t}" aria-label="${TOOLS[t].name}" title="${TOOLS[t].name}">${TOOLS[t].kind==='ink'?`<span class="tw">${mmLabel(t)}</span>`:''}${instr(t,(S.cfg[t]||{}).color)}</button>`).join('');
   const ct=colorTool();const cur=S.editing?(S.editColor||S.editing.t.color):S.cfg[ct].color;
   el.sw.querySelectorAll('.dot').forEach(d=>d.classList.toggle('on',d.dataset.c?d.dataset.c===cur:!PALETTE.includes(cur)));
   const cu=el.sw.querySelector('.custom');cu.style.setProperty('--c',PALETTE.includes(cur)?S.custom:cur);const ci=cu.querySelector('input');const cv=PALETTE.includes(cur)?S.custom:cur;if(ci&&ci.value!==cv&&document.activeElement!==ci)ci.value=cv;
   el.dock.classList.toggle('dim',!S.sel&&!(S.cfg[S.tool]&&'color' in S.cfg[S.tool]));
   updUndo();}
+/* spessore in millimetri: le larghezze sono in punti PDF (1 pt = 25,4/72 mm) */
+function mmLabel(t){const c=S.cfg[t]||{},W=TOOLS[t].widths,mm=W[clamp(c.wi|0,0,W.length-1)]*25.4/72;
+  return mm.toLocaleString('it-IT',{maximumFractionDigits:mm<1?2:1})+'<small>mm</small>';}
+function updToolW(){el.tools.querySelectorAll('.tool .tw').forEach(x=>{x.innerHTML=mmLabel(x.parentNode.dataset.t);});}
 function colorTool(){return(S.cfg[S.tool]&&'color' in S.cfg[S.tool])?S.tool:S.lastInk;}
 function buildSwatches(){el.sw.innerHTML=PALETTE.slice(0,3).map((c,k)=>`<button class="dot" data-c="${c}" style="--c:${c};--j:${k}" aria-label="Colore ${c}"></button>`).join('')+PALETTE.slice(3).map((c,k)=>`<button class="dot" data-c="${c}" style="--c:${c};--j:${k+3}" aria-label="Colore ${c}"></button>`).join('')+`<label class="dot custom" style="--j:5" aria-label="Colore personalizzato"><input type="color" id="cpick" value="${S.custom}"></label>`;}
 
@@ -1890,7 +1898,7 @@ el.pop.addEventListener('click',e=>{
     if(PALETTE.includes(c))toast('Questo colore è già tra quelli della barra: scegline uno con il pallino arcobaleno e poi salvalo',3500);
     else if((S.saved||[]).includes(c))toast('Colore già salvato');
     else{S.saved=[...(S.saved||[]),c].slice(-12);saveCfg();toast('Colore salvato');}openPop();return;}
-  const m=e.target.closest('[data-m]');if(m){S.cfg.eraser.mode=m.dataset.m;saveCfg();openPop();return;}const b=e.target.closest('.wopt');if(!b)return;S.cfg[S.tool].wi=+b.dataset.k;saveCfg();
+  const m=e.target.closest('[data-m]');if(m){S.cfg.eraser.mode=m.dataset.m;saveCfg();openPop();return;}const b=e.target.closest('.wopt');if(!b)return;S.cfg[S.tool].wi=+b.dataset.k;saveCfg();updToolW();
   if(S.tool==='text'){const sz=TOOLS.text.widths[+b.dataset.k];S.cfg.text.size=sz;saveCfg();if(S.editing){S.editing.t.size=sz;S.editing.ed.style.fontSize=sz*S.scale+'px';tbarRender();}}openPop();});
 el.pop.addEventListener('input',e=>{if(e.target.id!=='op')return;S.cfg[S.tool].op=+e.target.value/100;saveCfg();});
 document.addEventListener('pointerdown',e=>{if(PM&&!e.target.closest('.pmenu'))hidePaste();if(!spop.hidden&&!e.target.closest('.spop,.selmenu'))spop.hidden=true;if(!el.pop.hidden&&!e.target.closest('#pop,.tool'))closePop();if(!el.menu.hidden&&!e.target.closest('#menu,#bMore'))el.menu.hidden=true;},true);
@@ -1925,6 +1933,12 @@ sc.addEventListener('dragstart',e=>e.preventDefault());
    - lo zoom parte solo con due dita che si muovono entrambe e con una variazione netta. */
 const PALM={penDown:false,penT:0,cool:600,radius:40,reverted:false,hintT:0};
 const TOUCH={f:new Map(),pan:null,pinch:null,palm:false,gs:null};
+/* pizzico: durante il gesto le pagine sono solo scalate con transform. Rimpicciolendo, Safari riduce l'area di scorrimento
+   e sposta da solo lo scroll (tanto più quanto più eri ingrandito e in basso): alla fine lo zoom partiva dal punto sbagliato.
+   Un segnaposto invisibile tiene l'area grande quanto all'inizio, e alla fine riparto dallo scroll iniziale. */
+const ZSP=document.createElement('div');ZSP.style.cssText='position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;visibility:hidden';sc.appendChild(ZSP);
+function pinchOn(Q){Q.sx0=sc.scrollLeft;Q.sy0=sc.scrollTop;ZSP.style.width=sc.scrollWidth+'px';ZSP.style.height=sc.scrollHeight+'px';}
+function pinchOff(Q){el.pages.style.transform='';ZSP.style.width=ZSP.style.height='0px';if(Q&&Q.sy0!=null){sc.scrollLeft=Q.sx0;sc.scrollTop=Q.sy0;}}
 const RADII=[];
 function penBusy(){const n=performance.now();return S.markup&&((PALM.penDown&&n-PALM.penT<2500)||n-PALM.penT<PALM.cool);}
 const tRadius=t=>Math.max(t.radiusX||0,t.radiusY||0,t.webkitRadiusX||0,t.webkitRadiusY||0);
@@ -1937,7 +1951,7 @@ function momentum(vx,vy){stopMom();let last=performance.now(),px=sc.scrollLeft,p
   MOM=requestAnimationFrame(stepF);}
 const validFingers=()=>[...TOUCH.f.entries()].filter(([,f])=>!f.palm&&!f.spent);
 function cancelFingers(cluster){if(cluster)TOUCH.palm=true;for(const f of TOUCH.f.values())f.palm=true;stopMom();
-  if(TOUCH.pinch&&TOUCH.pinch.on)el.pages.style.transform='';
+  if(TOUCH.pinch&&TOUCH.pinch.on)pinchOff(TOUCH.pinch);
   if(TOUCH.pan&&TOUCH.pan.on&&TOUCH.gs){const dx=sc.scrollLeft-TOUCH.gs.sx,dy=sc.scrollTop-TOUCH.gs.sy;
     if(Math.hypot(dx,dy)<90){sc.scrollLeft=TOUCH.gs.sx;sc.scrollTop=TOUCH.gs.sy;PALM.reverted=true;}}
   TOUCH.pan=TOUCH.pinch=null;}
@@ -1972,13 +1986,13 @@ function fingerMove(e){const now=performance.now();let stylus=false;
     if(!Q.on){const ma=Math.hypot(a.x-Q.a0.x,a.y-Q.a0.y),mb=Math.hypot(b.x-Q.b0.x,b.y-Q.b0.y),d0=Math.max(1,Math.hypot(Q.b0.x-Q.a0.x,Q.b0.y-Q.a0.y));
       const m0x=(Q.a0.x+Q.b0.x)/2-r.left,m0y=(Q.a0.y+Q.b0.y)/2-r.top;
       if(!(ma>6&&mb>6&&(Math.abs(Math.log(d/d0))>.1||Math.hypot(mx-m0x,my-m0y)>30)))return;
-      Q.on=true;Q.d0=d;Q.mx0=mx;Q.my0=my;Q.z0=S.zoom;Q.kk=1;Q.tx=0;Q.ty=0;finishText();
+      Q.on=true;Q.d0=d;Q.mx0=mx;Q.my0=my;Q.z0=S.zoom;Q.kk=1;Q.tx=0;Q.ty=0;finishText();pinchOn(Q);
       el.pages.style.transformOrigin=`${sc.scrollLeft+mx}px ${sc.scrollTop+my}px`;return;}
     Q.kk=clamp(Q.z0*d/Q.d0,ZMIN,ZMAX)/Q.z0;Q.tx=mx-Q.mx0;Q.ty=my-Q.my0;el.pages.style.transform=`translate(${Q.tx}px,${Q.ty}px) scale(${Q.kk})`;}}
 function fingerEnd(e){const now=performance.now();let stylus=false;
   for(const t of e.changedTouches){if(t.touchType==='stylus'&&S.markup){stylus=true;continue;}
     const id=t.identifier,Q=TOUCH.pinch,P=TOUCH.pan;
-    if(Q&&(id===Q.ia||id===Q.ib)){TOUCH.pinch=null;if(Q.on){el.pages.style.transform='';if(!TOUCH.palm&&e.type!=='touchcancel'){setZoom(Q.z0*Q.kk,Q.mx0,Q.my0);sc.scrollLeft-=Q.tx;sc.scrollTop-=Q.ty;updateNear();}}
+    if(Q&&(id===Q.ia||id===Q.ib)){TOUCH.pinch=null;if(Q.on){pinchOff(Q);if(!TOUCH.palm&&e.type!=='touchcancel'){setZoom(Q.z0*Q.kk,Q.mx0,Q.my0);sc.scrollLeft-=Q.tx;sc.scrollTop-=Q.ty;updateNear();}}
       for(const f of TOUCH.f.values())f.spent=true;}
     if(P&&id===P.id){TOUCH.pan=null;if(P.on&&!TOUCH.palm&&now-P.lt<90){const v=Math.hypot(P.vx,P.vy);if(v>.15){const k=Math.min(1,6/v);momentum(P.vx*k,P.vy*k);}}}
     TOUCH.f.delete(id);}
@@ -1999,7 +2013,7 @@ function syncTouches(e){const live=new Set();let stylus=false;
   if(e.type!=='touchstart')for(const t of e.changedTouches)if(e.type==='touchmove')live.add(t.identifier);
   let lost=0;for(const id of[...TOUCH.f.keys()]){if(e.type==='touchstart'&&[...e.changedTouches].some(t=>t.identifier===id))continue;if(!live.has(id)){TOUCH.f.delete(id);lost++;
       if(TOUCH.pan&&TOUCH.pan.id===id)TOUCH.pan=null;
-      if(TOUCH.pinch&&(TOUCH.pinch.ia===id||TOUCH.pinch.ib===id)){if(TOUCH.pinch.on)el.pages.style.transform='';TOUCH.pinch=null;}}}
+      if(TOUCH.pinch&&(TOUCH.pinch.ia===id||TOUCH.pinch.ib===id)){if(TOUCH.pinch.on)pinchOff(TOUCH.pinch);TOUCH.pinch=null;}}}
   if(lost)logErr('tocchi persi riallineati',lost+' dita');
   if(!TOUCH.f.size){TOUCH.palm=false;TOUCH.gs=null;}
   if(!stylus&&PALM.penDown&&!(A&&A.kind!=='tap')){PALM.penDown=false;}
@@ -2026,7 +2040,7 @@ LB.el.addEventListener('pointerup',lbEnd);LB.el.addEventListener('pointercancel'
 LB.el.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
 function setLock(on,quiet){S.lock=!!on;saveCfg();
   for(const b of[$('#bLock'),$('#bLock2')]){b.innerHTML=S.lock?LOCK_ON:LOCK_OFF;b.classList.toggle('on',S.lock);const l=S.lock?'Sblocca pagina':'Blocca pagina';b.setAttribute('aria-label',l);b.title=l;}
-  LB.el.hidden=!S.lock;stopMom();if(TOUCH.pinch&&TOUCH.pinch.on)el.pages.style.transform='';TOUCH.pan=TOUCH.pinch=null;requestAnimationFrame(lbUpdate);
+  LB.el.hidden=!S.lock;stopMom();if(TOUCH.pinch&&TOUCH.pinch.on)pinchOff(TOUCH.pinch);TOUCH.pan=TOUCH.pinch=null;requestAnimationFrame(lbUpdate);
   if(!quiet)toast(S.lock?'Pagina bloccata: le dita non spostano né ingrandiscono. Scorri con la barra a destra.':'Pagina sbloccata',3200,S.lock?'lock':'unlock');}
 $('#bLock').onclick=()=>setLock(!S.lock);$('#bLock2').onclick=()=>setLock(!S.lock);
 let scrollRaf=0;sc.addEventListener('scroll',()=>{if(scrollRaf)return;scrollRaf=requestAnimationFrame(()=>{scrollRaf=0;updateNear();updateCur();lbUpdate();});},{passive:true});
