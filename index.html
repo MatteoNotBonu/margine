@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="description" content="Annotatore PDF per iPad e Apple Pencil">
 <link rel="manifest" href="manifest.webmanifest">
-<script>window.MARGINE_VER='4213ec9';</script>
+<script>window.MARGINE_VER='d901028';</script>
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,"Helvetica Neue",Helvetica,Arial,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -232,7 +232,7 @@ svg{display:block}
 .tool.on .tw{opacity:1}
 .tool .tw.bump{animation:twBump .22s ease-out}
 @keyframes twBump{40%{transform:scale(1.25);opacity:1}}
-.tool[data-t=pen],.tool[data-t=fine],.tool[data-t=hl],.tool[data-t=pencil]{touch-action:pan-y}
+.tool[data-t=pen],.tool[data-t=fine],.tool[data-t=hl],.tool[data-t=pencil],.tool[data-t=eraser]{touch-action:pan-y}
 .dock.enter .tool .tw{animation:fadeIn .3s ease both;animation-delay:.2s}
 .vsep{flex:none;width:1px;height:44px;background:var(--dock-2);margin:0 4px}
 .sw{display:grid;grid-template-columns:repeat(3,26px);gap:6px 8px;flex:none;margin-left:4px}
@@ -813,14 +813,16 @@ function instr(t,c){c=c||'#fff';const body=(x,w,y=30)=>`<rect x="${x}" y="${y}" 
   case'text':return`<svg viewBox="0 0 40 90">${body(11,18,18)}<path d="M14 38.5 20 22 26 38.5M16.3 32.6h7.4" fill="none" stroke="${c==='#1c1c1e'?'#fff':c}" stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round"/></svg>`;}
   return'';}
 function renderDock(){
-  el.tools.innerHTML=ORDER.map((t,k)=>`<button class="tool${(t==='line'?RU.on:t===S.tool)?' on':''}" style="--i:${k}" data-t="${t}" aria-label="${TOOLS[t].name}" title="${TOOLS[t].name}">${TOOLS[t].kind==='ink'?`<span class="tw">${mmLabel(t)}</span>`:''}${instr(t,(S.cfg[t]||{}).color)}</button>`).join('');
+  el.tools.innerHTML=ORDER.map((t,k)=>`<button class="tool${(t==='line'?RU.on:t===S.tool)?' on':''}" style="--i:${k}" data-t="${t}" aria-label="${TOOLS[t].name}" title="${TOOLS[t].name}">${hasW(t)?`<span class="tw">${mmLabel(t)}</span>`:''}${instr(t,(S.cfg[t]||{}).color)}</button>`).join('');
   const ct=colorTool();const cur=S.editing?(S.editColor||S.editing.t.color):S.cfg[ct].color;
   el.sw.querySelectorAll('.dot').forEach(d=>d.classList.toggle('on',d.dataset.c?d.dataset.c===cur:!PALETTE.includes(cur)));
   const cu=el.sw.querySelector('.custom');cu.style.setProperty('--c',PALETTE.includes(cur)?S.custom:cur);const ci=cu.querySelector('input');const cv=PALETTE.includes(cur)?S.custom:cur;if(ci&&ci.value!==cv&&document.activeElement!==ci)ci.value=cv;
   el.dock.classList.toggle('dim',!S.sel&&!(S.cfg[S.tool]&&'color' in S.cfg[S.tool]));
   updUndo();}
 /* spessore in millimetri: le larghezze sono in punti PDF (1 pt = 25,4/72 mm) */
-function mmLabel(t){const c=S.cfg[t]||{},W=TOOLS[t].widths,mm=W[clamp(c.wi|0,0,W.length-1)]*25.4/72;
+/* gomma: il raggio è in pixel dello schermo, quindi sulla pagina dipende dallo zoom; mostro il diametro sulla pagina allo zoom attuale */
+const hasW=t=>!!TOOLS[t]&&(TOOLS[t].kind==='ink'||t==='eraser');
+function mmLabel(t){const c=S.cfg[t]||{},W=TOOLS[t].widths,w=W[clamp(c.wi|0,0,W.length-1)],mm=(t==='eraser'?2*w/(S.scale||1.3):w)*25.4/72;
   return mm.toLocaleString('it-IT',{maximumFractionDigits:mm<1?2:1})+'<small>mm</small>';}
 function updToolW(){el.tools.querySelectorAll('.tool .tw').forEach(x=>{x.innerHTML=mmLabel(x.parentNode.dataset.t);});}
 function colorTool(){return(S.cfg[S.tool]&&'color' in S.cfg[S.tool])?S.tool:S.lastInk;}
@@ -985,7 +987,7 @@ function padX(){return el.scroller.clientWidth<600?6:PADX;}
 function layout(){if(!S.pages.length)return;const sc=el.scroller,px=padX();el.pages.style.setProperty('--padx',px+'px');const avail=Math.max(160,sc.clientWidth-px*2);
   S.scale=avail/S.maxW1*S.zoom;let y=PADT,mw=0;
   for(const p of S.pages){p.w=p.w1*S.scale;p.h=p.h1*S.scale;p.top=y;y+=p.h+14;p.el.style.width=p.w+'px';p.el.style.height=p.h+'px';if(p.w>mw)mw=p.w;}
-  el.pages.style.width=(mw+px*2)+'px';for(const q of TL)q.tl.style.setProperty('--scale-factor',S.scale);if(S.sel)drawSel();$('#zl').textContent=Math.round(S.zoom*100)+'%';}
+  el.pages.style.width=(mw+px*2)+'px';for(const q of TL)q.tl.style.setProperty('--scale-factor',S.scale);if(S.sel)drawSel();$('#zl').textContent=Math.round(S.zoom*100)+'%';updToolW();}
 function findPage(y){const P=S.pages;let a=0,b=P.length-1;while(a<b){const m=(a+b)>>1;if(P[m].top+P[m].h<y)a=m+1;else b=m;}return a;}
 function pageLeft(p){return(el.pages.offsetWidth-p.w)/2;}
 function updateNear(){if(!S.pages.length)return;const st=el.scroller.scrollTop,vh=el.scroller.clientHeight,lo=st-vh*.6,hi=st+vh*1.6,near=new Set();
@@ -1889,10 +1891,10 @@ $('#bSearch2').onclick=()=>el.sbar.hidden?openSearch():closeSearch();
 for(const[id,dir]of[['#bUndo',-1],['#bRedo',1]]){const bt=$(id);
   bt.addEventListener('pointerdown',e=>{if(S.editing)e.preventDefault();});bt.addEventListener('mousedown',e=>{if(S.editing)e.preventDefault();});
   bt.onclick=()=>{if(S.editing){edHist(dir);return;}hist(dir);};}
-/* swipe orizzontale su penna, pennarelli, evidenziatore o matita: verso destra spessore più grande, verso sinistra più piccolo.
+/* swipe orizzontale su penna, pennarelli, evidenziatore, matita o gomma: verso destra spessore più grande, verso sinistra più piccolo.
    Un gradino ogni 22 px; lo strumento non cambia e il tocco non conta come selezione. */
 const TW={b:null,id:0,x0:0,y0:0,wi0:0,on:false,eat:false};
-el.tools.addEventListener('pointerdown',e=>{const b=e.target.closest('.tool');if(!b||!TOOLS[b.dataset.t]||TOOLS[b.dataset.t].kind!=='ink')return;
+el.tools.addEventListener('pointerdown',e=>{const b=e.target.closest('.tool');if(!b||!hasW(b.dataset.t))return;
   Object.assign(TW,{b,id:e.pointerId,x0:e.clientX,y0:e.clientY,wi0:S.cfg[b.dataset.t].wi|0,on:false,eat:false});});
 el.tools.addEventListener('pointermove',e=>{if(!TW.b||e.pointerId!==TW.id)return;const dx=e.clientX-TW.x0,dy=e.clientY-TW.y0;
   if(!TW.on){if(Math.abs(dx)<10)return;if(Math.abs(dy)>Math.abs(dx)){TW.b=null;return;}TW.on=true;try{TW.b.setPointerCapture(e.pointerId);}catch(_){}}
