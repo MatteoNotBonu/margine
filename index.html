@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="description" content="Annotatore PDF per iPad e Apple Pencil">
 <link rel="manifest" href="manifest.webmanifest">
-<script>window.MARGINE_VER='b5b66bb';</script>
+<script>window.MARGINE_VER='7082002';</script>
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,"Helvetica Neue",Helvetica,Arial,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -224,12 +224,13 @@ svg{display:block}
 .round:disabled{opacity:.35}
 .tools{display:flex;align-items:flex-end;align-self:stretch;gap:2px;margin:0 6px}
 .tool{position:relative;width:40px;height:74px;overflow:hidden;flex:none}
-.tool svg{position:absolute;left:0;top:23px;width:40px;height:90px;transition:top .18s ease}
-.tool.on svg{top:12px}
-/* spessore attuale in mm sopra penne, pennarelli, evidenziatore e matita */
-.tool .tw{position:absolute;left:-3px;right:-3px;top:3px;z-index:1;font-size:9.5px;line-height:11px;font-weight:600;letter-spacing:-.2px;color:var(--dock-fg);opacity:.62;text-align:center;white-space:nowrap;pointer-events:none;font-variant-numeric:tabular-nums}
-.tool .tw small{font-size:7.5px;font-weight:500;margin-left:1px}
-.tool.on .tw{opacity:1}
+.tool svg{position:absolute;left:0;top:18px;width:40px;height:90px;transition:top .18s ease}
+.tool.on svg{top:3px}
+/* spessore attuale in mm scritto sul fusto grigio di penna, pennarelli, evidenziatore e matita: sale e scende con lo strumento */
+.tool .tw{position:absolute;left:-4px;right:-4px;top:52px;z-index:1;font-size:9px;line-height:10px;font-weight:600;letter-spacing:-.2px;color:#fff;opacity:.75;text-align:center;white-space:nowrap;pointer-events:none;font-variant-numeric:tabular-nums;text-shadow:0 0 2px rgba(0,0,0,.6);transition:top .18s ease}
+.tool .tw small{font-size:7px;font-weight:500;margin-left:1px}
+.tool.on .tw{top:37px;opacity:1}
+.dock.enter .tool .tw{animation:toolUp .55s cubic-bezier(.2,1.35,.4,1) both;animation-delay:calc(var(--i)*38ms + 90ms)}
 .vsep{flex:none;width:1px;height:44px;background:var(--dock-2);margin:0 4px}
 .sw{display:grid;grid-template-columns:repeat(3,26px);gap:6px 8px;flex:none;margin-left:4px}
 .dot{width:26px;height:26px;border-radius:50%;background:var(--c);position:relative}
