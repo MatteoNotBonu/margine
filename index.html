@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="description" content="Annotatore PDF per iPad e Apple Pencil">
 <link rel="manifest" href="manifest.webmanifest">
-<script>window.MARGINE_VER='d901028';</script>
+<script>window.MARGINE_VER='c12a184';</script>
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,"Helvetica Neue",Helvetica,Arial,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -40,6 +40,23 @@
   --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 28px rgba(0,0,0,.5); --page-shadow:0 1px 3px rgba(0,0,0,.5),0 6px 20px rgba(0,0,0,.4);
   color-scheme:dark}
 [hidden]{display:none!important}
+.thsw{position:relative;flex:none;width:56px;height:32px;margin:0 4px;border-radius:16px;background:rgba(120,120,128,.24);transition:background-color .3s ease}
+.thsw>span{position:absolute;top:0;bottom:0;display:grid;place-items:center;pointer-events:none}
+.thsw .tk-s{left:8px;color:var(--fg2);opacity:0;transition:opacity .25s}.thsw .tk-m{right:8px;color:var(--fg2);transition:opacity .25s}
+.thsw .knob{left:3px;top:3px;bottom:auto;width:26px;height:26px;border-radius:50%;background:#fff;color:#ff9f0a;box-shadow:0 1px 3px rgba(0,0,0,.25),0 2px 8px rgba(0,0,0,.12);transition:transform .34s cubic-bezier(.3,1.4,.5,1),background-color .3s,color .3s}
+.thsw .knob svg{position:absolute;transition:opacity .2s,transform .34s cubic-bezier(.3,1.4,.5,1)}
+.thsw .knob .i-moon{opacity:0;transform:rotate(-70deg) scale(.6)}
+.thsw[aria-checked=true]{background:#3a3a72}
+.thsw[aria-checked=true] .tk-s{opacity:.9;color:#c9c9ff}.thsw[aria-checked=true] .tk-m{opacity:0}
+.thsw[aria-checked=true] .knob{transform:translateX(24px);background:#1c1c2e;color:#e8e3ff}
+.thsw[aria-checked=true] .knob .i-sun{opacity:0;transform:rotate(90deg) scale(.6)}
+.thsw[aria-checked=true] .knob .i-moon{opacity:1;transform:none}
+.fbar .thsw{width:50px;height:30px;margin:0 2px}.fbar .thsw .knob{width:24px;height:24px}.fbar .thsw[aria-checked=true] .knob{transform:translateX(20px)}
+/* lettura scura: la pagina intera (PDF, annotazioni, tratto in corso) viene invertita in un colpo solo, così l'evidenziatore in moltiplica resta giusto; le foto vengono rinvertite */
+html.night .page{filter:invert(.9) hue-rotate(180deg);box-shadow:0 0 0 1px rgba(255,255,255,.1),0 2px 10px rgba(255,255,255,.35)}
+html.night .page svg.img{filter:invert(1) hue-rotate(180deg)}
+html.night .page svg.hl,html.night .page svg.lv.mul{filter:brightness(.6) saturate(1.3)}
+html.night .tbox{background:#1a1a1a}html.night .tbox img{filter:invert(.9) hue-rotate(180deg)}
 html{height:100%;box-sizing:border-box}
 body{height:100%;overflow:hidden;background:var(--bg);color:var(--fg);font-family:var(--sans);-webkit-tap-highlight-color:transparent}
 *,*::before,*::after{box-sizing:border-box}
@@ -438,6 +455,7 @@ svg{display:block}
       <button class="ib" id="bRotate" aria-label="Ruota la pagina" title="Ruota la pagina"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="9" width="11" height="11.5" rx="2"/><path d="M11.5 4.5H15a4 4 0 0 1 4 4V12"/><path d="m16.3 9.6 2.7 2.7 2.7-2.7"/></svg></button>
     </div>
     <div class="pill tr">
+      <button class="thsw" id="bNight" role="switch" aria-checked="false" aria-label="Lettura scura" title="Lettura scura"><span class="tk-s"><svg class="i-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg></span><span class="tk-m"><svg class="i-moon" width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M20.2 14.6A8.6 8.6 0 0 1 9.4 3.8a8.6 8.6 0 1 0 10.8 10.8z"/></svg></span><span class="knob"><svg class="i-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg><svg class="i-moon" width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M20.2 14.6A8.6 8.6 0 0 1 9.4 3.8a8.6 8.6 0 1 0 10.8 10.8z"/></svg></span></button>
       <button class="ib" id="bLock" aria-label="Blocca pagina" title="Blocca pagina"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="10" rx="2.2"/><path d="M8 10.5V7.5a4 4 0 0 1 7.6-1.8"/></svg></button>
       <button class="ib" id="bSave" aria-label="Salva in File" title="Salva in File"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h11l3 3v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z"/><path d="M8 4v5h7V4"/><rect x="8" y="13" width="8" height="5" rx="1"/></svg></button>
       <button class="ib" id="bSearch" aria-label="Cerca"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5" stroke-linecap="round"/></svg></button>
@@ -445,6 +463,7 @@ svg{display:block}
     </div>
   </header>
   <div class="fbar" id="fbar"><button class="fknob" id="fknob" aria-label="Mostra i comandi" title="Mostra i comandi"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 6 8.5 12l6 6"/></svg><span class="kdot" id="kdot"></span></button><span class="fdot" id="fdot"></span><span id="pageInd2"></span>
+    <button class="thsw" id="bNight2" role="switch" aria-checked="false" aria-label="Lettura scura" title="Lettura scura"><span class="tk-s"><svg class="i-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg></span><span class="tk-m"><svg class="i-moon" width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M20.2 14.6A8.6 8.6 0 0 1 9.4 3.8a8.6 8.6 0 1 0 10.8 10.8z"/></svg></span><span class="knob"><svg class="i-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg><svg class="i-moon" width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M20.2 14.6A8.6 8.6 0 0 1 9.4 3.8a8.6 8.6 0 1 0 10.8 10.8z"/></svg></span></button>
     <button class="ib" id="bLock2" aria-label="Blocca pagina" title="Blocca pagina"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="10" rx="2.2"/><path d="M8 10.5V7.5a4 4 0 0 1 7.6-1.8"/></svg></button>
     <button class="ib" id="bHome2" aria-label="Torna alla libreria"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11 12 4l8 7"/><path d="M6 10v9h4.5v-5h3v5H18v-9"/></svg></button>
     <button class="ib" id="bSave2" aria-label="Salva in File" title="Salva in File"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h11l3 3v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z"/><path d="M8 4v5h7V4"/><rect x="8" y="13" width="8" height="5" rx="1"/></svg></button>
@@ -588,8 +607,8 @@ function writeAnnPages(id,pages,dropLegacy){const t=Date.now();
 function delAnn(id){return Promise.all([DB.del('annots',id),DB.delRange('annots',AKLO(id),AKHI(id))]);}
 function loadCfg(){let saved={};try{saved=JSON.parse(localStorage.getItem('margine.cfg')||'{}');}catch(e){}
   for(const t of ORDER){if(TOOLS[t].def)S.cfg[t]=Object.assign({},TOOLS[t].def,(saved.cfg||{})[t]||{});}
-  if(saved.tool&&TOOLS[saved.tool]&&saved.tool!=='line')S.tool=saved.tool; if(saved.lastInk&&TOOLS[saved.lastInk]&&saved.lastInk!=='line')S.lastInk=saved.lastInk; if(saved.custom)S.custom=saved.custom;S.saved=Array.isArray(saved.saved)?saved.saved.filter(c=>/^#[0-9a-f]{6}$/i.test(c)).slice(0,12):[];if(saved.lock)S.lock=true;if(saved.fmini)S.fmini=true;S.tchid=!!saved.tchid;S.shapes=saved.shapes!==false;if(saved.focus){S.focus=true;el.reader.classList.add('focus');}}
-function saveCfg(){try{localStorage.setItem('margine.cfg',JSON.stringify({cfg:S.cfg,tool:S.tool,lastInk:S.lastInk,custom:S.custom,focus:!!S.focus,lock:!!S.lock,fmini:!!S.fmini,shapes:S.shapes!==false,saved:S.saved||[],tchid:!!S.tchid}));}catch(e){}}
+  if(saved.tool&&TOOLS[saved.tool]&&saved.tool!=='line')S.tool=saved.tool; if(saved.lastInk&&TOOLS[saved.lastInk]&&saved.lastInk!=='line')S.lastInk=saved.lastInk; if(saved.custom)S.custom=saved.custom;S.saved=Array.isArray(saved.saved)?saved.saved.filter(c=>/^#[0-9a-f]{6}$/i.test(c)).slice(0,12):[];if(saved.lock)S.lock=true;if(saved.fmini)S.fmini=true;S.tchid=!!saved.tchid;setNight(!!saved.night,true);S.shapes=saved.shapes!==false;if(saved.focus){S.focus=true;el.reader.classList.add('focus');}}
+function saveCfg(){try{localStorage.setItem('margine.cfg',JSON.stringify({cfg:S.cfg,tool:S.tool,lastInk:S.lastInk,custom:S.custom,focus:!!S.focus,lock:!!S.lock,fmini:!!S.fmini,shapes:S.shapes!==false,saved:S.saved||[],tchid:!!S.tchid,night:!!S.night}));}catch(e){}}
 
 /* ---------- PDF.js worker ---------- */
 async function setupWorker(){
@@ -2057,6 +2076,11 @@ LB.el.addEventListener('pointermove',e=>{if(LB.drag)lbSet(e.clientY);});
 const lbEnd=()=>{LB.drag=false;LB.el.classList.remove('drag');LB.tip.hidden=true;};
 LB.el.addEventListener('pointerup',lbEnd);LB.el.addEventListener('pointercancel',lbEnd);
 LB.el.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
+function setNight(on,quiet){S.night=!!on;const r=document.documentElement;r.classList.toggle('night',S.night);if(S.night)r.setAttribute('data-theme','dark');else r.removeAttribute('data-theme');
+  for(const b of document.querySelectorAll('.thsw')){b.setAttribute('aria-checked',S.night);const l=S.night?'Lettura chiara':'Lettura scura';b.setAttribute('aria-label',l);b.title=l;}
+  const mt=document.querySelector('meta[name=theme-color]');if(mt&&!mt.dataset.d)mt.dataset.d=mt.content;if(mt)mt.content=S.night?'#101012':mt.dataset.d;
+  if(!quiet)saveCfg();}
+document.querySelectorAll('.thsw').forEach(b=>b.onclick=()=>setNight(!S.night));
 function setLock(on,quiet){S.lock=!!on;saveCfg();
   for(const b of[$('#bLock'),$('#bLock2')]){b.innerHTML=S.lock?LOCK_ON:LOCK_OFF;b.classList.toggle('on',S.lock);const l=S.lock?'Sblocca pagina':'Blocca pagina';b.setAttribute('aria-label',l);b.title=l;}
   LB.el.hidden=!S.lock;stopMom();if(TOUCH.pinch&&TOUCH.pinch.on)pinchOff(TOUCH.pinch);TOUCH.pan=TOUCH.pinch=null;requestAnimationFrame(lbUpdate);
