@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="description" content="Annotatore PDF per iPad e Apple Pencil">
 <link rel="manifest" href="manifest.webmanifest">
-<script>window.MARGINE_VER='da0695b';</script>
+<script>window.MARGINE_VER='988cc44';</script>
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,"Helvetica Neue",Helvetica,Arial,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -94,6 +94,29 @@ svg{display:block}
 .doc-exp:active,.doc-del:active{background:var(--chip)}
 .doc-del{flex:none;height:34px;min-width:34px;border-radius:17px;display:grid;place-items:center;color:var(--fg2);padding:0 10px;font-size:13px;font-weight:600}
 .doc-del.confirm{background:var(--danger);color:#fff}
+.doc{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:background-color .15s}
+.doc-ck{flex:none;width:0;height:24px;margin-right:-14px;opacity:0;display:grid;place-items:center;transition:width .22s ease,margin .22s ease,opacity .18s}
+.doc-ck i{width:23px;height:23px;border-radius:50%;box-shadow:inset 0 0 0 1.8px var(--fg2);display:grid;place-items:center;transition:background-color .15s,box-shadow .15s}
+.doc-ck svg{opacity:0;transform:scale(.5);transition:opacity .15s,transform .2s cubic-bezier(.3,1.5,.5,1)}
+.docs.selecting .doc-ck{width:24px;margin-right:0;opacity:1}
+.docs.selecting .doc-exp,.docs.selecting .doc-del{display:none}
+.docs.selecting .doc{padding-right:0}
+.doc.sel{background:var(--accent-soft)}
+.doc.sel .doc-ck i{background:var(--accent);box-shadow:none}.doc.sel .doc-ck svg{opacity:1;transform:none}
+.doc.hold .doc-open{background:var(--chip)}
+.lib.selecting .lib-in{padding-bottom:120px}
+.selbar{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:40;display:flex;align-items:center;gap:4px;padding:6px;background:var(--card);border-radius:999px;box-shadow:0 0 0 1px var(--line),0 10px 30px rgba(0,0,0,.18);max-width:calc(100% - 24px);animation:selIn .28s cubic-bezier(.2,1.2,.4,1)}
+@keyframes selIn{from{opacity:0;transform:translate(-50%,18px)}}
+.selbar b{font-size:15px;font-weight:600;padding:0 10px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.selbar button{height:40px;border-radius:20px;padding:0 14px;font-size:15px;font-weight:600;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.selbar button:active{background:var(--chip)}
+.selbar button:disabled{opacity:.35;pointer-events:none}
+.selbar .sb-x{color:var(--accent);font-weight:500}
+.selbar .sb-sep{width:1px;height:24px;background:var(--line);margin:0 4px;flex:none}
+.selbar #selSave{background:var(--accent);color:#fff}
+.selbar #selDel{color:var(--danger)}
+.selbar #selDel.confirm{background:var(--danger);color:#fff}
+@media (max-width:560px){.selbar .sb-t{display:none}.selbar button{padding:0 9px;font-size:14px}.selbar b{padding:0 2px;font-size:14px}.selbar .sb-sep{display:none}.selbar #selSave,.selbar #selDel{width:40px;padding:0;justify-content:center}.selbar #selDel.confirm .sb-t{display:inline}.selbar #selDel.confirm{width:auto;padding:0 12px}}
 .empty{padding:28px 20px;text-align:center;color:var(--fg2);line-height:1.5;border:1.5px dashed var(--line);border-radius:14px}
 .empty strong{display:block;color:var(--fg);font-size:16px;margin-bottom:4px}
 .note{margin:0;color:var(--fg2);font-size:13px;line-height:1.55;max-width:none}
@@ -435,6 +458,7 @@ svg{display:block}
     <p class="note" lang="it" style="text-align:justify;-webkit-hyphens:auto;hyphens:auto">I PDF e le annotazioni restano in questo browser, su questo iPad. Usa Salva in File per avere una copia con le annotazioni dentro: restano modificabili anche in Anteprima.</p>
   </div>
 </main>
+<div class="selbar" id="selbar" role="toolbar" aria-label="PDF selezionati" hidden><button class="sb-x" id="selDone">Fine</button><b id="selN"></b><button class="sb-x" id="selAll"></button><span class="sb-sep"></span><button id="selSave"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M5 15v3.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V15"/></svg><span class="sb-t">Salva in File</span></button><button id="selDel"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13"/></svg><span class="sb-t" id="selDelT">Elimina</span></button></div>
 
 <div class="reader" id="reader" hidden>
   <header class="top">
@@ -569,7 +593,7 @@ const TOAST_IC={
 let toastT;function toast(m,ms=2600,ic){const t=el.toast;t.classList.remove('show');void t.offsetWidth;
   if(ic&&TOAST_IC[ic]){t.innerHTML=TOAST_IC[ic]+'<span></span>';t.lastChild.textContent=m;t.classList.add('has-ic');}else{t.textContent=m;t.classList.remove('has-ic');}
   t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>el.toast.classList.remove('show'),ms);}
-function busy(msg,frac){el.busy.hidden=false;$('#busyMsg').textContent=msg;$('#busyBarW').style.visibility=frac==null?'hidden':'visible';if(frac!=null)$('#busyBar').style.width=Math.round(frac*100)+'%';}
+let BUSYP='';function busy(msg,frac){el.busy.hidden=false;$('#busyMsg').textContent=BUSYP+msg;$('#busyBarW').style.visibility=frac==null?'hidden':'visible';if(frac!=null)$('#busyBar').style.width=Math.round(frac*100)+'%';}
 function unbusy(){el.busy.hidden=true;}
 function fold(s){let r='';for(let i=0;i<s.length;i++){const ch=s[i];const d=ch.normalize('NFD')[0]||ch;r+=(d.toLowerCase()[0]||' ');}return r;}
 function segDist(px,py,ax,ay,bx,by){const dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy;let t=l?((px-ax)*dx+(py-ay)*dy)/l:0;t=clamp(t,0,1);return Math.hypot(px-ax-t*dx,py-ay-t*dy);}
@@ -885,7 +909,7 @@ async function renderRecents(){let docs=[];try{docs=await DB.all('docs');
   $('#empty').innerHTML='<strong>Nessun PDF ancora</strong>Tocca Apri PDF e scegli il file da File, iCloud Drive o Download.';
   docs.sort((a,b)=>(b.updated||0)-(a.updated||0));const box=$('#recents');
   $('#empty').hidden=docs.length>0;box.hidden=!docs.length;
-  box.innerHTML=docs.map(d=>`<div class="doc"><button class="doc-open" data-id="${esc(d.id)}"${d.v?'':' data-stale="1"'}><span class="doc-thumb">${d.thumb?`<img src="${d.thumb}" alt="">`:'<span>PDF</span>'}</span><span class="doc-txt"><span class="doc-name">${esc(d.name)}</span><span class="doc-meta">${(d.size/1e6).toLocaleString('it-IT',{maximumFractionDigits:1})} MB${d.pages?` · ${d.pages} pagine`:''} · ${d.editedAt?'Modificato '+whenLong(d.editedAt):'Aggiunto '+whenLong(d.added)}</span>${d.v?docState(d):'<span class="doc-st"><b style="color:var(--accent)">Tocca per riaprire il file</b></span>'}</span></button><button class="doc-exp" data-id="${esc(d.id)}" aria-label="Salva in File" title="Salva in File"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M5 15v3.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V15"/></svg></button><button class="doc-del" data-id="${esc(d.id)}" aria-label="Rimuovi dalla libreria"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13"/></svg></button></div>`).join('');}
+  box.innerHTML=docs.map(d=>`<div class="doc"><button class="doc-open" data-id="${esc(d.id)}"${d.v?'':' data-stale="1"'}><span class="doc-ck" aria-hidden="true"><i><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17.5 19 7"/></svg></i></span><span class="doc-thumb">${d.thumb?`<img src="${d.thumb}" alt="">`:'<span>PDF</span>'}</span><span class="doc-txt"><span class="doc-name">${esc(d.name)}</span><span class="doc-meta">${(d.size/1e6).toLocaleString('it-IT',{maximumFractionDigits:1})} MB${d.pages?` · ${d.pages} pagine`:''} · ${d.editedAt?'Modificato '+whenLong(d.editedAt):'Aggiunto '+whenLong(d.added)}</span>${d.v?docState(d):'<span class="doc-st"><b style="color:var(--accent)">Tocca per riaprire il file</b></span>'}</span></button><button class="doc-exp" data-id="${esc(d.id)}" aria-label="Salva in File" title="Salva in File"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M5 15v3.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V15"/></svg></button><button class="doc-del" data-id="${esc(d.id)}" aria-label="Rimuovi dalla libreria"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13"/></svg></button></div>`).join('');selSync();}
 /* iPadOS può passare il file prima che iCloud lo abbia scaricato del tutto: riprovo con attese crescenti e con FileReader */
 function readFR(file){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(r.error||new Error('lettura non riuscita'));r.readAsArrayBuffer(file);});}
 async function readFileRobust(file){let last;
@@ -1715,12 +1739,14 @@ async function buildExport(id,annPages,rot){if(!window.PDFLib)await loadScript(P
 const STANDALONE=window.top===window&&!/(^|\.)claude(usercontent)?\.(ai|com)$/.test(location.hostname);
 function exportName(name){return name.replace(/\.pdf$/i,'').replace(/( \(annotato\))+$/,'')+' (annotato).pdf';}
 /* fuori da claude.ai: il foglio di condivisione di iPadOS richiede un tocco "fresco", quindi chiedo conferma con un bottone */
-function shareReady(name,blob){return new Promise(res=>{const file=new File([blob],exportName(name),{type:'application/pdf'});
-  const box=$('#ready');$('#readyTxt').textContent=`${exportName(name)} · ${fmtMB(blob.size)}`;box.hidden=false;
+function shareReady(name,blob){return shareReadyMany([{name,blob}]);}
+function shareReadyMany(list){return new Promise(res=>{const files=list.map(f=>new File([f.blob],exportName(f.name),{type:'application/pdf'}));
+  const box=$('#ready'),tot=list.reduce((a,f)=>a+f.blob.size,0);$('#readyT').textContent=list.length>1?`${list.length} PDF pronti`:'PDF pronto';
+  $('#readyTxt').textContent=list.length>1?`${list.map(f=>exportName(f.name)).join(', ')} · ${fmtMB(tot)}`:`${exportName(list[0].name)} · ${fmtMB(tot)}`;box.hidden=false;
   const done=v=>{box.hidden=true;$('#readyGo').onclick=$('#readyNo').onclick=null;res(v);};
   $('#readyNo').onclick=()=>{done(false);toast('Salvataggio annullato: le modifiche non sono in File');};
-  $('#readyGo').onclick=async()=>{try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});}
-      else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);}
+  $('#readyGo').onclick=async()=>{try{if(navigator.canShare&&navigator.canShare({files})){await navigator.share({files});}
+      else{for(const file of files){const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);await tick(250);}}
       savedToast();done(true);}
     catch(e){if(e&&e.name==='AbortError'){toast('Salvataggio annullato: le modifiche non sono in File');done(false);}else{logErr('condivisione file',e);toast('Condivisione non riuscita: '+(e&&e.message||e),5000);done(false);}}};});}
 async function offerFile(dl,name,blob){if(!dl)return shareReady(name,blob);try{await dl.save({filename:exportName(name),data:blob});savedToast();return true;}
@@ -1742,6 +1768,57 @@ async function exportFromLibrary(id){const dl=await downloadsP;
     blob=await buildExport(id,pages,meta.rot);}
   catch(e){unbusy();logErr('esportazione dalla libreria',e);toast(e&&e.stale?e.message:'Salvataggio in File non riuscito: '+(e&&e.message||e),6000);return;}
   unbusy();if(await offerFile(dl,meta.name,blob)){meta.exportedAt=Date.now();await DB.put('docs',meta).catch(()=>{});renderRecents();}}
+
+/* selezione multipla nella libreria: tieni premuto un PDF, poi tocca gli altri */
+async function annForExport(id){const an=await loadAnn(id);let pages=(an&&an.pages)||{};
+  try{const bak=JSON.parse(localStorage.getItem('margine.bak.'+id)||'null');if(bak&&bak.pages&&(!an||!an.t||bak.t>an.t))pages=Object.assign({},pages,bak.pages);}catch(e){}return pages;}
+async function offerFiles(dl,list){if(list.length===1)return(await offerFile(dl,list[0].name,list[0].blob))?1:0;
+  if(!dl)return(await shareReadyMany(list))?list.length:0;
+  let n=0;for(const f of list){try{await dl.save({filename:exportName(f.name),data:f.blob});n++;}
+    catch(e){const c=e&&e.code;toast(c==='declined'?(n?`Salvati ${n} di ${list.length}: gli altri sono stati annullati`:'Salvataggio annullato: le modifiche non sono in File'):'Salvataggio non disponibile qui ('+(c||'errore')+')',4500);break;}}
+  if(n===list.length)savedToast();return n;}
+async function exportMany(ids){const dl=await downloadsP;
+  if(!dl&&!STANDALONE){toast('Il salvataggio dei file non è disponibile in questa vista. Apri la pagina da claude.ai in Safari.',4500);return;}
+  const metas=[];for(const id of ids){const m=await DB.get('docs',id).catch(()=>null);if(m)metas.push(m);}
+  const ok=metas.filter(m=>m.v),stale=metas.length-ok.length;
+  if(!ok.length){toast(stale>1?'Questi PDF vanno riaperti prima: toccali e scegli di nuovo gli stessi file':'Questo PDF va riaperto prima: toccalo e scegli di nuovo lo stesso file',5000);return;}
+  const out=[],bad=[];
+  for(let k=0;k<ok.length;k++){const m=ok[k];BUSYP=ok.length>1?`PDF ${k+1} di ${ok.length} · `:'';busy('Preparo il PDF annotato',.05);
+    try{out.push({meta:m,name:m.name,blob:await buildExport(m.id,await annForExport(m.id),m.rot)});}catch(e){logErr('esportazione multipla',e);bad.push(m.name);}}
+  BUSYP='';unbusy();
+  if(!out.length){toast('Salvataggio in File non riuscito',5000);return;}
+  const n=await offerFiles(dl,out);const t=Date.now();
+  for(let i=0;i<n;i++){out[i].meta.exportedAt=t;await DB.put('docs',out[i].meta).catch(()=>{});}
+  if(n)selEnd();renderRecents();
+  const skip=[];if(stale)skip.push(stale===1?'1 PDF da riaprire':stale+' PDF da riaprire');if(bad.length)skip.push(bad.length===1?'1 non riuscito':bad.length+' non riusciti');
+  if(n&&skip.length)setTimeout(()=>toast('Saltati: '+skip.join(', '),5000),900);}
+async function removeDoc(id){DELETED.add(id);logErr('rimosso dalla libreria (da te)',id.split('|')[0]);try{localStorage.setItem('margine.lastdel','1');}catch(_){}
+  await Promise.all([DB.del('files',id),DB.del('docs',id),delAnn(id)]).catch(()=>{});}
+const LSEL={on:false,ids:new Set(),t:0,id:null,x:0,y:0,eat:false,dc:0};
+function selSync(){const box=$('#recents'),rows=[...box.querySelectorAll('.doc')],have=new Set(rows.map(r=>r.querySelector('.doc-open').dataset.id));
+  for(const id of[...LSEL.ids])if(!have.has(id))LSEL.ids.delete(id);if(LSEL.on&&!LSEL.ids.size)LSEL.on=false;
+  box.classList.toggle('selecting',LSEL.on);el.lib.classList.toggle('selecting',LSEL.on);
+  for(const r of rows){const o=r.querySelector('.doc-open'),on=LSEL.on&&LSEL.ids.has(o.dataset.id);r.classList.toggle('sel',on);if(LSEL.on)o.setAttribute('aria-pressed',on);else o.removeAttribute('aria-pressed');}
+  const n=LSEL.ids.size,bar=$('#selbar');bar.hidden=!LSEL.on;$('#selN').textContent=n===1?'1 selezionato':n+' selezionati';
+  $('#selAll').textContent=n>=rows.length?'Deseleziona':'Seleziona tutti';
+  clearTimeout(LSEL.dc);const d=$('#selDel');d.classList.remove('confirm');$('#selDelT').textContent='Elimina';}
+function selStart(id){LSEL.on=true;LSEL.ids=new Set([id]);selSync();}
+function selEnd(){LSEL.on=false;LSEL.ids.clear();selSync();}
+function selToggle(id){if(LSEL.ids.has(id))LSEL.ids.delete(id);else LSEL.ids.add(id);selSync();}
+{const R=$('#recents');const cancel=()=>{if(LSEL.t){clearTimeout(LSEL.t);LSEL.t=0;}R.querySelectorAll('.doc.hold').forEach(d=>d.classList.remove('hold'));};
+  R.addEventListener('pointerdown',e=>{LSEL.eat=false;cancel();if(LSEL.on||e.button>0)return;const o=e.target.closest('.doc-open');if(!o)return;
+    LSEL.id=o.dataset.id;LSEL.x=e.clientX;LSEL.y=e.clientY;const row=o.parentNode;
+    LSEL.t=setTimeout(()=>{LSEL.t=0;row.classList.remove('hold');LSEL.eat=true;selStart(LSEL.id);},480);setTimeout(()=>{if(LSEL.t)row.classList.add('hold');},120);});
+  R.addEventListener('pointermove',e=>{if(LSEL.t&&Math.hypot(e.clientX-LSEL.x,e.clientY-LSEL.y)>10)cancel();});
+  for(const t of['pointerup','pointercancel','pointerleave'])R.addEventListener(t,cancel);
+  R.addEventListener('contextmenu',e=>e.preventDefault());}
+$('#selDone').onclick=selEnd;
+$('#selAll').onclick=()=>{const ids=[...$('#recents').querySelectorAll('.doc-open')].map(o=>o.dataset.id);if(LSEL.ids.size>=ids.length){selEnd();return;}LSEL.ids=new Set(ids);selSync();};
+$('#selSave').onclick=()=>{if(LSEL.ids.size)exportMany([...LSEL.ids]);};
+$('#selDel').onclick=async()=>{const d=$('#selDel'),n=LSEL.ids.size;if(!n)return;
+  if(!d.classList.contains('confirm')){d.classList.add('confirm');$('#selDelT').textContent=n===1?'Elimina 1 PDF':`Elimina ${n} PDF`;clearTimeout(LSEL.dc);LSEL.dc=setTimeout(()=>{d.classList.remove('confirm');$('#selDelT').textContent='Elimina';},4000);return;}
+  const ids=[...LSEL.ids];selEnd();for(const id of ids)await removeDoc(id);renderRecents();toast(n===1?'Rimosso dalla libreria':`Rimossi ${n} PDF dalla libreria`);};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&LSEL.on&&!el.lib.hidden)selEnd();});
 
 /* ---------- diagnostica archivio ---------- */
 const fmtMB=b=>b==null?'n/d':(b/1e6).toLocaleString('it-IT',{maximumFractionDigits:1})+' MB';
@@ -1781,13 +1858,15 @@ async function freeSpace(){busy('Libero spazio',.1);
 $('#bDiag').onclick=showDiag;
 
 /* ---------- eventi UI ---------- */
-$('#bOpen').onclick=()=>$('#file').click();
+$('#bOpen').onclick=()=>{if(LSEL.on)selEnd();$('#file').click();};
 $('#file').onchange=e=>{const f=e.target.files[0];e.target.value='';addFile(f);};
-$('#recents').addEventListener('click',async e=>{const o=e.target.closest('.doc-open');if(o){if(o.dataset.stale){toast('Scegli di nuovo lo stesso PDF: le annotazioni si ricollegano da sole',5000);$('#file').click();}else openDoc(o.dataset.id);return;}
+$('#recents').addEventListener('click',async e=>{if(LSEL.eat){LSEL.eat=false;return;}
+  if(LSEL.on){const r=e.target.closest('.doc');if(r)selToggle(r.querySelector('.doc-open').dataset.id);return;}
+  const o=e.target.closest('.doc-open');if(o){if(o.dataset.stale){toast('Scegli di nuovo lo stesso PDF: le annotazioni si ricollegano da sole',5000);$('#file').click();}else openDoc(o.dataset.id);return;}
   const x=e.target.closest('.doc-exp');if(x){const st=x.parentNode.querySelector('.doc-open').dataset.stale;if(st){toast('Questo PDF va riaperto prima: toccalo e scegli di nuovo lo stesso file',5000);return;}exportFromLibrary(x.dataset.id);return;}
   const d=e.target.closest('.doc-del');if(!d)return;
   if(!d.classList.contains('confirm')){d.classList.add('confirm');d.textContent='Rimuovi';setTimeout(()=>{if(d.isConnected){renderRecents();}},4000);return;}
-  const id=d.dataset.id;DELETED.add(id);logErr('rimosso dalla libreria (da te)',id.split('|')[0]);try{localStorage.setItem('margine.lastdel','1');}catch(_){}await Promise.all([DB.del('files',id),DB.del('docs',id),delAnn(id)]).catch(()=>{});renderRecents();toast('Rimosso dalla libreria');});
+  const id=d.dataset.id;await removeDoc(id);renderRecents();toast('Rimosso dalla libreria');});
 el.lib.addEventListener('dragover',e=>{e.preventDefault();el.lib.classList.add('drag');});
 el.lib.addEventListener('dragleave',()=>el.lib.classList.remove('drag'));
 el.lib.addEventListener('drop',e=>{e.preventDefault();el.lib.classList.remove('drag');const f=e.dataTransfer.files[0];addFile(f);});
